@@ -15,6 +15,8 @@
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
+html{touch-action:manipulation}
+button,.card,.chip,#app{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body{margin:0;background:#0b4a36 radial-gradient(120% 90% at 50% 38%,#157452 0%,#0c4c37 55%,#062e22 100%) fixed;color:var(--ink);font:16px/1.5 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -196,15 +198,9 @@ dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
     <form id="ef" class="ebox" novalidate>
       <label for="nm">名字</label>
       <input id="nm" maxlength="8" autocomplete="nickname">
-      <div id="mode-new" style="display:grid;gap:10px">
-        <button class="btn pri" id="b-new" type="submit">創建新牌局</button>
-        <div class="jrow"><input id="code" maxlength="6" placeholder="輸入房號" autocapitalize="characters" autocomplete="off"><button class="btn" id="b-code" type="button">加入</button></div>
-      </div>
-      <div id="mode-join" hidden style="display:grid;gap:10px">
-        <p style="margin:0">房號 <b id="j-code"></b></p>
-        <button class="btn pri" id="b-join" type="submit">加入</button>
-        <button class="btn" id="b-resume" type="button" hidden>回到我的牌局</button>
-      </div>
+      <button class="btn pri" id="b-new" type="button">創建新牌局</button>
+      <div class="jrow"><input id="code" maxlength="8" placeholder="輸入房號" autocapitalize="characters" autocomplete="off" aria-label="房號"><button class="btn" id="b-code" type="button">加入</button></div>
+      <button class="btn" id="b-resume" type="button" hidden>回到我的牌局</button>
       <p class="estat" id="estat"></p>
     </form>
     <div class="credit"><img src="logo.svg" alt="CAINERGY" width="110" height="33"><span>采能行銷 製作</span></div>
@@ -687,26 +683,28 @@ const qs=new URLSearchParams(location.search);
 roomCode=(qs.get('room')||'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 $('#nm').value=ls.get('qp-name')||'';
 let resumed=false;
+const codeOf=()=>$('#code').value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8);
 if(roomCode){
   const rec=ls.get('qp-host-'+roomCode);
-  if(rec&&ss.get('qp-hosting')===roomCode){try{startHost(roomCode,JSON.parse(rec));resumed=true}catch{}}
+  const nav=(performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{};
+  const again=nav.type==='reload'||nav.type==='back_forward';
+  if(rec&&again&&ss.get('qp-hosting')===roomCode){try{startHost(roomCode,JSON.parse(rec));resumed=true}catch{}}
   if(!resumed){
-    $('#mode-new').hidden=true;$('#mode-join').hidden=false;$('#j-code').textContent=roomCode;
+    $('#code').value=roomCode;$('#b-new').hidden=true;$('#b-code').classList.add('pri');
     if(rec){$('#b-resume').hidden=false;$('#b-resume').addEventListener('click',()=>{try{const r=JSON.parse(rec);ss.set('qp-hosting',roomCode);unlockAudio();startHost(roomCode,r)}catch{estat('找不到牌局')}})}
   }
 }
-$('#ef').addEventListener('submit',e=>{
-  e.preventDefault();
+function go(join){
   const n=$('#nm').value.trim();
   if(!n){estat('請填名字');$('#nm').focus();return}
+  let c='';
+  if(join){c=codeOf();if(c.length<4){estat('房號不對');$('#code').focus();return}}
   myName=n.slice(0,8);ls.set('qp-name',myName);unlockAudio();
-  if(roomCode)startClient(roomCode);else startHost(rid(5),null);
-});
-$('#b-code').addEventListener('click',()=>{
-  const c=$('#code').value.toUpperCase().replace(/[^A-Z0-9]/g,'');
-  if(c.length<4){estat('房號不對');return}
-  roomCode=c;history.replaceState(null,'','?room='+c);$('#ef').requestSubmit();
-});
+  if(join){roomCode=c;history.replaceState(null,'','?room='+c);startClient(c)}else startHost(rid(5),null);
+}
+$('#ef').addEventListener('submit',e=>{e.preventDefault();go(!!codeOf())});
+$('#b-new').addEventListener('click',()=>go(false));
+$('#b-code').addEventListener('click',()=>go(true));
 window.qpDebug={get V(){return V},act,get H(){return H},handle:(t,a)=>isHost&&handle(t,a)};
 }
 </script>
