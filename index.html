@@ -698,7 +698,8 @@ function game(g,mt){
     }
   }else if(g.phase==='done'&&g.result){
     const r=g.result;
-    pn=`<div class="res ${r.made?'ok':'no'}"><h3>${r.made?'成功':'失敗'}</h3>
+    const iw=me>=0?r.winners.includes(me):null,head=iw==null?(r.made?'莊家方勝利':'防守方勝利'):iw?'勝利':'輸了';
+    pn=`<div class="res ${iw===false?'no':'ok'}"><h3>${head}</h3>
     <p>${btH(c.b)} · 莊家 ${nm(c.decl)} · 吃 ${r.ds} 墩，要 ${c.need} 墩</p>
     <p>贏：${r.winners.map(h=>nm(h)).join('、')}</p>
     <div class="sc">${g.names.map((n,i)=>`<span>${esc(n)} <b>${g.pts[i]}</b></span>`).join('')}</div>
@@ -734,9 +735,9 @@ function showRules(){
 }
 function showScore(){
   const ppl=V.people.filter(p=>p.pts||p.seat>=0||p.inGame).sort((x,y)=>y.pts-x.pts);
-  const rows=V.log.map((r,i)=>[i,r]).reverse().map(([i,r])=>`<tr><td>${i+1}</td><td>${btH(r.b)}</td><td>${esc(r.decl)}</td><td>${r.ds}/${r.need}</td><td>${r.made?'成功':'失敗'}</td><td>${r.win.map(esc).join('、')}</td></tr>`).join('');
+  const rows=V.log.map((r,i)=>[i,r]).reverse().map(([i,r])=>`<tr><td>${i+1}</td><td>${btH(r.b)}</td><td>${esc(r.decl)}</td><td>${r.ds}/${r.need}</td><td>${r.made?'莊家方':'防守方'}</td><td>${r.win.map(esc).join('、')}</td></tr>`).join('');
   openDlg(`<h2>戰績</h2><div class="sc">${ppl.map(p=>`<span>${esc(p.name)} <b>${p.pts}</b></span>`).join('')}</div>
-  ${rows?`<div class="scroll"><table><thead><tr><th>副</th><th>合約</th><th>莊家</th><th>墩數</th><th>結果</th><th>贏</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>還沒有紀錄</p>'}`);
+  ${rows?`<div class="scroll"><table><thead><tr><th>副</th><th>合約</th><th>莊家</th><th>墩數</th><th>誰贏</th><th>贏的人</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>還沒有紀錄</p>'}`);
 }
 function pickBot(s){openDlg(`<h2>加電腦</h2><div class="lvpick"><button type="button" class="btn" data-lv-bot="std" data-seat="${s}">標準</button><button type="button" class="btn pri" data-lv-bot="pro" data-seat="${s}">職業</button></div>`)}
 function showInvite(){openDlg('<h2>邀請</h2>'+inviteBox())}
