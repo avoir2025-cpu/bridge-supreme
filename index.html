@@ -54,7 +54,7 @@ h1{font:700 clamp(38px,10vw,52px)/1.05 "Noto Serif TC",serif;margin:8px 0 10px}
 .note{font-size:13px;color:var(--mute);margin-top:16px}
 
 /* app */
-#app{height:100dvh;display:flex;flex-direction:column;max-width:920px;margin:0 auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
+#app{min-height:100dvh;display:flex;flex-direction:column;max-width:920px;margin:0 auto;padding:env(safe-area-inset-top) 8px env(safe-area-inset-bottom)}
 .bar{display:flex;align-items:center;gap:8px;padding:8px 2px 4px}
 .brand{display:flex;align-items:baseline;gap:8px;white-space:nowrap;flex:none}
 @media(max-width:520px){.bar{flex-wrap:wrap}.bar nav{margin-left:0;width:100%}.bar nav button{flex:1 0 auto;justify-content:center}}
@@ -70,7 +70,7 @@ h1{font:700 clamp(38px,10vw,52px)/1.05 "Noto Serif TC",serif;margin:8px 0 10px}
 .info .me{color:var(--gold);font-weight:700}
 
 /* table */
-.table{flex:1;display:grid;grid-template:"t t t" auto "l c r" 1fr "b b b" auto/minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr);gap:6px;min-height:230px;padding:4px 0}
+.table{flex:1 0 auto;position:relative;display:grid;grid-template:"t t t" auto "l c r" 1fr "b b b" auto/minmax(0,1fr) minmax(0,2.3fr) minmax(0,1fr);gap:6px;min-height:230px;padding:4px 0}
 .seat{background:var(--glass);border:1px solid var(--line);border-radius:12px;padding:5px 10px;text-align:center;min-width:84px;max-width:150px;transition:border-color .2s,box-shadow .2s}
 .seat.t{grid-area:t;justify-self:center}
 .seat.l{grid-area:l;align-self:center;justify-self:start}
@@ -87,6 +87,11 @@ h1{font:700 clamp(38px,10vw,52px)/1.05 "Noto Serif TC",serif;margin:8px 0 10px}
 .bk i{width:10px;height:15px;border-radius:2px;background:repeating-linear-gradient(45deg,#7c2d2a 0 3px,#a2433c 3px 6px);border:1px solid rgba(255,255,255,.6);margin-left:-5px}
 .bk i:first-child{margin-left:0}
 .center{grid-area:c;position:relative;min-height:200px}
+.trump{position:absolute;top:4px;right:2px;z-index:2;background:var(--card);color:var(--cink);border:2px solid var(--gold);border-radius:12px;padding:5px 10px 4px;text-align:center;line-height:1.05;max-width:104px;font-family:"Noto Serif TC",serif}
+.trump .n{font-size:28px;font-weight:700;white-space:nowrap}
+.trump .n small{font-size:19px;margin-left:2px}
+.trump.red .n{color:var(--red)}
+.trump .l{font:12px "Noto Sans TC",sans-serif;color:#5b4a1a;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tc{position:absolute;left:50%;top:50%;--cw:56px}
 .tc.b{transform:translate(-50%,calc(-50% + var(--cw)*.6))}
 .tc.t{transform:translate(-50%,calc(-50% - var(--cw)*.6))}
@@ -647,7 +652,7 @@ function game(g,mt){
     if(c&&c.decl===h)badge.push('<em>莊家</em>');
     if(!isD&&!g.on[h])badge.push('<em class="off">離線</em>');
     const name=isD?'夢家':esc(g.names[h])+(h===me?'（你）':'');
-    const cnt=p!=='b'&&!(isD&&g.dummy)?backs(g.counts[h]):'';
+    const cnt=p!=='b'&&!(isD&&g.dummy)&&g.counts[h]?backs(g.counts[h]):'';
     const tk=inPlay?`<span class="tk">${g.won[h]} 墩</span>`:'';
     const on=g.done==null&&g.turn===h;
     return `<div class="seat ${p}${on?' turn':''}"><div class="nm"><span>${name}</span></div><div class="meta">${cnt}${tk}${badge.join('')}</div></div>`;
@@ -664,7 +669,7 @@ function game(g,mt){
     l2=g.turn===me?'<span class="me">輪到你叫</span>':`等 ${nm(g.turn)} 叫`;
   }else if(c){
     const ds=c.side.reduce((s,h)=>s+g.won[h],0),tot=g.won.reduce((a,b)=>a+b,0);
-    l1=`${btH(c.b)} · 莊家 ${nm(c.decl)} · 莊家方 ${ds}/${c.need} · 防守方 ${tot-ds}/${14-c.need}`;
+    l1=`莊家方 ${ds}/${c.need} · 防守方 ${tot-ds}/${14-c.need}`;
     if(g.phase==='play')l2=g.done!=null?`${nm(g.done)}吃`:mt!=null?`<span class="me">${mt===3?'輪到你出夢家':'輪到你出牌'}</span>`:`等 ${nm(g.turn)} 出牌`;
   }
 
@@ -712,7 +717,7 @@ function game(g,mt){
   <div class="hint${mt!=null?' me':''}">${mt!=null&&sel?'再點一次出牌':''}</div>`;
 
   return `<div class="info"><div>${l1}</div>${l2?`<div class="l2">${l2}</div>`:''}</div>${dm}
-  <section class="table">${Object.keys(pos).map(h=>seat(+h)).join('')}<div class="center">${ctr}</div></section>
+  <section class="table">${c&&inPlay?`<div class="trump${isRed(c.strain)?' red':''}" aria-label="合約 ${c.level}${SN(c.strain)}"><div class="n">${c.level}${SYM[c.strain]?SYM[c.strain]:`<small>${SN(c.strain)}</small>`}</div><div class="l">莊家 ${c.decl===me?'你':{l:'下家',t:'對家',r:'上家'}[pos[c.decl]]||nm(c.decl)}</div></div>`:''}${Object.keys(pos).map(h=>seat(+h)).join('')}<div class="center">${ctr}</div></section>
   ${pn?`<div class="panel">${pn}</div>`:''}${hand}`;
 }
 
