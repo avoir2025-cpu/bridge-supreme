@@ -211,6 +211,31 @@ dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 @media(prefers-reduced-motion:reduce){.fxe{animation:none}}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2a20;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
+/* 電腦版：左牌桌、右叫牌 */
+@media(min-width:1000px) and (min-height:600px){
+#app.ing{max-width:1280px;height:100dvh;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto auto auto minmax(0,1fr) auto auto;column-gap:24px;padding:0 20px env(safe-area-inset-bottom);overflow:hidden}
+#app.ing>.bar{grid-column:1/-1;grid-row:1}
+#app.ing>.table{grid-column:1;grid-row:2/5;min-height:0;width:100%;max-width:660px;justify-self:center;padding:10px 0}
+#app.ing>.hand{grid-column:1;grid-row:5;--cw:92px;padding-top:26px}
+#app.ing .hand .card{--cw:92px}
+#app.ing>.hint,#app.ing>.wsel{grid-column:1;grid-row:6}
+#app.ing>.info{grid-column:2;grid-row:2;background:var(--glass);border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:10px}
+#app.ing>.dummy{grid-column:2;grid-row:3;margin-top:10px}
+#app.ing>.panel{grid-column:2;grid-row:4/7;align-self:start;margin-top:10px;overflow-y:auto;max-height:100%}
+#app.ing .seat{padding:8px 16px;min-width:120px;max-width:190px;border-radius:14px}
+#app.ing .seat .nm{font-size:18px}
+#app.ing .seat .meta{font-size:14px}
+#app.ing .tc,#app.ing .tc .card{--cw:84px}
+#app.ing .fu,#app.ing .fu .card{--cw:72px}
+#app.ing .trump{padding:8px 14px 6px;max-width:140px}
+#app.ing .trump .n{font-size:40px}
+#app.ing .trump .n small{font-size:24px}
+#app.ing .trump .l{font-size:14px}
+#app.ing .chatpop{left:50%;right:auto;width:440px;margin-left:-220px}
+#app.ing .dummy .chip{height:42px;min-width:36px;font-size:18px}
+#app.ing .dummy .ls{grid-template-columns:1fr;gap:6px}
+#app.ing .dummy .dt{font-size:14px}
+}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -679,6 +704,7 @@ function render(){
   if(!g||g.phase!=='bidding'||g.turn!==g.me)selLv=0;
   if(!g)chatOpen=false;
   if(g&&g.wait!=null)tStart=Date.now()-g.wait;
+  app.classList.toggle('ing',!!g);
   app.innerHTML=bar()+(g?game(g,mt):lobby());
   {const el=app.querySelector('.tmr');if(el&&Date.now()-tStart>=15000)el.style.display=''}
   requestAnimationFrame(()=>showFx(V.fx));
