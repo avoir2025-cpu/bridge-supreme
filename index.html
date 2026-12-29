@@ -191,6 +191,24 @@ dialog ul{padding-left:20px;margin:4px 0}
 dialog table{width:100%;border-collapse:collapse;font-size:14px}
 dialog th,dialog td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
 dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
+.fxb{position:fixed;transform:translate(-50%,calc(-100% - 6px));background:#f6f1e3;color:#1b2a20;font-weight:700;font-size:15px;border-radius:12px;padding:5px 11px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);animation:fxin .18s ease-out,fxout .3s ease-in 2.5s forwards}
+.fxe{position:fixed;transform:translate(-50%,-100%);font-size:34px;animation:fxup 2s ease-out forwards}
+.nudged{position:fixed;left:50%;top:40%;transform:translate(-50%,-50%);background:#f6f1e3;color:#1b2a20;border:2px solid var(--gold);border-radius:16px;padding:16px 26px;font:700 22px "Noto Sans TC",sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.45);animation:fxin .2s ease-out}
+@keyframes fxin{from{opacity:0;margin-top:8px}to{opacity:1;margin-top:0}}
+@keyframes fxout{to{opacity:0}}
+@keyframes fxup{0%{opacity:0;margin-top:0}15%{opacity:1}100%{opacity:0;margin-top:-70px}}
+.bwrap{grid-area:b;justify-self:center;display:flex;align-items:center;gap:8px}
+.chatb{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:rgba(0,0,0,.25);font-size:18px;display:inline-flex;align-items:center;justify-content:center;flex:none;color:var(--ink)}
+.chatb.on{background:var(--gold);color:#1b2a20;border-color:transparent;font-weight:700}
+.chatpop{position:absolute;left:6px;right:6px;bottom:64px;z-index:5;background:#f6f1e3;color:#1b2a20;border:2px solid var(--gold);border-radius:16px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.chatpop .emo{display:flex;justify-content:space-around;padding-bottom:8px;border-bottom:1px solid #e4dcc4}
+.chatpop .emo button{font-size:28px;background:none;border:0;padding:4px 6px;line-height:1}
+.chatpop .phr{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.chatpop .phr button{background:#fff;border:1px solid #e4dcc4;border-radius:10px;padding:10px 4px;font-size:16px;color:#1b2a20}
+.tmr{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:3px;font-size:13px;color:var(--gold);font-weight:700}
+.tmr .nud{background:var(--gold);color:#1b2a20;border:0;border-radius:8px;padding:2px 10px;font-size:13px;font-weight:700}
+@media(prefers-reduced-motion:reduce){.fxe{animation:none}}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#1b2a20;border:1px solid var(--gold);color:var(--ink);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:10;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -220,6 +238,7 @@ dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 <div id="app" hidden></div>
 <dialog id="dlg"></dialog>
 <div id="toast" role="status"></div>
+<div id="fx" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
@@ -235,6 +254,9 @@ const rk=c=>+c.slice(1),rn=c=>RK[rk(c)]||String(rk(c));
 const isRed=s=>s==='H'||s==='D';
 const bv=b=>(+b[0]-1)*6+STR.indexOf(b[1]);
 const SN=s=>s==='N'?'無王':s==='L'?'小':SYM[s];
+// 快捷語：前 5 個是表情，後面是話；畫面依情況挑 4 句
+const SAY=['👍','😂','😱','👏','🙏','快一點啦','想好了沒','慢慢來','我去倒水','漂亮！','好險','失誤失誤','這手好牌','好大的膽','穩穩的','衝了','讓我想想','再來一局','不服，再一局','打得好','運氣好而已'];
+const SAYSET={wait:[5,6,7,8],trick:[9,10,11,12],bid:[13,14,15,16],done:[17,18,19,20]};
 const bt=b=>b==='P'?'Pass':b[0]+SN(b[1]);
 const btH=b=>b==='P'?'Pass':b[0]+(SYM[b[1]]?`<span class="${isRed(b[1])?'rs':''}">${SYM[b[1]]}</span>`:SN(b[1]));
 const cardTxt=c=>`<span class="${isRed(c[0])?'rs':''}">${SYM[c[0]]}${rn(c)}</span>`;
@@ -252,7 +274,7 @@ const estat=m=>{$('#estat').textContent=m};
 let peer=null,myPeerId='',isHost=false,roomCode='',myToken='',myName='';
 let H=null;const conns=new Map();
 let hostConn=null,retryT=null,net='';
-let V=null,sel=null,selLv=0,wasTurn=false;
+let V=null,sel=null,selLv=0,wasTurn=false;const fxLayer=document.getElementById('fx');
 let actx=null,wl=null;
 
 /* ---------- 規則引擎（只在房主端跑） ---------- */
@@ -260,7 +282,7 @@ function shuffle(a){for(let i=a.length-1;i>0;i--){const j=crypto.getRandomValues
 function newGame(ps){const G={mode:ps.length,ps,handNo:0,dealer:0,score:ps.map(()=>0),history:[]};deal(G);return G}
 function deal(G){
   const deck=[];for(const s of SUITS)for(let r=2;r<=14;r++)deck.push(s+r);shuffle(deck);
-  Object.assign(G,{handNo:G.handNo+1,bids:[],high:null,contract:null,trick:[],trickDone:null,lastTrick:null,won:[0,0,0,0],order:null,drew:null,exRes:null,faceUp:null,pile:null,msg:'',result:null,log:[]});
+  Object.assign(G,{handNo:G.handNo+1,bids:[],high:null,contract:null,trick:[],trickDone:null,lastTrick:null,won:[0,0,0,0],order:null,drew:null,exRes:null,faceUp:null,pile:null,msg:'',result:null,log:[],fxDone:0});
   if(G.mode===2){
     G.hands=[deck.slice(0,13),deck.slice(13,26)];G.pile=deck.slice(26);
     G.phase='exchange';G.turn=(G.dealer+1)%2;G.faceUp=G.pile.pop();G.drew=[null,null];G.log.push({fu:G.faceUp});
@@ -369,6 +391,11 @@ function handle(t,a){
       H.seats[s]=b.token;break}
     case 'kick':{if(!host)return;if(G)return '打牌中不能換位';const s=a.s|0,p=person(H.seats[s]);if(!p||p.bot||p.online)return;H.seats[s]=null;break}
     case 'watch':{if(!G)return;if(G.ps.includes(t))return '你在打牌';const w=a.w|0;H.watch=H.watch||{};H.watch[t]=(H.watch[t]===w||w<0||w>=G.mode)?-1:w;break}
+    case 'say':{if(!G)return;const w=a.w|0;if(w<0||w>=SAY.length)return;const now=Date.now();if(now-(sayAt[t]||0)<2000)return;sayAt[t]=now;
+      pushFx({k:'say',w,s:G.ps.indexOf(t),n:(person(t)||{}).name||''});break}
+    case 'nudge':{if(!G||!acting(G))return;const gi=G.ps.indexOf(t),to=ctrlOf(G);if(gi<0||to===gi)return;const tp=person(G.ps[to]);if(!tp||tp.bot)return;
+      const now=Date.now();if(now-turnAt<14000)return '再等一下';if(now-(nudgeAt[t]||0)<15000)return '剛催過了';nudgeAt[t]=now;
+      pushFx({k:'nudge',s:gi,to,n:(person(t)||{}).name||''});break}
     case 'unbot':{if(!host)return;if(G)return '打牌中不能換位';const s=a.s|0,p=person(H.seats[s]);if(!p||!p.bot)return;H.seats[s]=null;break}
     case 'start':{if(!host)return '只有房主可以開始';if(G)return;const ps=H.seats.filter(Boolean);if(ps.length<2)return '至少 2 人';H.G=newGame(ps);H.watch={};break}
     case 'lobby':if(!G)return;if(!host&&!(G.phase==='done'&&G.ps.includes(t)))return '打完這副才能回大廳';H.G=null;break;
@@ -396,12 +423,13 @@ function viewFor(t){
       hand:gi>=0?sortH(G.hands[gi]):pk>=0?sortH(G.hands[pk]):[],counts:G.hands.map(h=>h.length),dummy:open?sortH(G.hands[3]):null,
       faceUp:G.faceUp,pile:G.pile?G.pile.length:0,bids:G.bids,high:G.high,turn:G.turn,contract:G.contract,
       trick:G.trick,done:G.trickDone,won:G.won,pts:G.ps.map(x=>(H.scores||{})[x]||0),msg:G.msg,
-      order:G.order,result:G.result};
+      order:G.order,result:G.result,bots:pp.map(p=>!!p.bot),wait:acting(G)?Date.now()-turnAt:null};
   }
-  return {code:H.code,people,isHost:t===H.hostToken,g,log:H.log||[]};
+  return {code:H.code,people,isHost:t===H.hostToken,g,log:H.log||[],fx:FX.filter(x=>Date.now()-x.at<3500)};
 }
 function broadcast(){
   if(!ownerOK())return yieldHost();
+  {const G=H.G,ts=G?[G.handNo,G.phase,G.turn,G.trickDone,G.bids.length,(G.log||[]).length].join(':'):'';if(ts!==turnSig){turnSig=ts;turnAt=Date.now()}}
   ls.set('qp-host-'+H.code,JSON.stringify(H));
   for(const [t,c] of conns)if(c.open)try{c.send({t:'state',v:viewFor(t)})}catch{}
   V=viewFor(myToken);render();botTick();
@@ -411,6 +439,10 @@ function hostAccept(c){
   const drop=()=>{const t=c._tok;if(t&&conns.get(t)===c){conns.delete(t);const p=person(t);if(p)p.online=false;broadcast()}};
   c.on('close',drop);c.on('error',drop);
 }
+let FX=[],fxSeq=0,turnSig='',turnAt=Date.now();const sayAt={},nudgeAt={};
+function pushFx(e){FX.push({...e,id:++fxSeq,at:Date.now()});FX=FX.filter(x=>Date.now()-x.at<4000)}
+const ctrlOf=G=>G.phase==='play'&&G.mode===3&&G.turn===3?G.contract.decl:G.turn;
+const acting=G=>G&&G.trickDone==null&&G.turn>=0&&['bidding','exchange','play'].includes(G.phase);
 function uniqName(n){let x=n,k=2;while(H.people.some(q=>q.name===x))x=n.slice(0,7)+(k++);return x}
 // 太久沒消息的連線視為斷線
 setInterval(()=>{if(!isHost)return;const now=Date.now();for(const [t,c] of conns)if(now-(c._seen||now)>20000)try{c.close()}catch{}},5000);
@@ -488,6 +520,8 @@ function botTick(){
   if(!isHost||!H||!H.G)return;
   const G=H.G;if(G.trickDone!=null)return;
   if(G.phase==='done'){
+    if(!G.fxDone){G.fxDone=1;G.ps.forEach((t,i)=>{const p=person(t);if(!p||!p.bot)return;const win=G.result.winners.includes(i);
+      if(Math.random()<(win?.35:.15))setTimeout(()=>{if(H.G===G&&G.phase==='done'){pushFx({k:'say',w:win?(Math.random()<.5?3:0):2,s:i,n:p.name});broadcast()}},800+Math.random()*1500)})}
     // 全是電腦就自己打下一副
     if(G.ps.every(t=>(person(t)||{}).bot)){const sig=gsig(G);if(botBusy===sig)return;botBusy=sig;setTimeout(()=>{if(H.G===G&&gsig(G)===sig){botBusy='';deal(G);broadcast()}},3000)}
     return;
@@ -603,13 +637,51 @@ function cardH(c,o={}){
 }
 const backs=n=>`<span class="bk">${'<i></i>'.repeat(Math.min(n,4))}</span><span>${n}</span>`;
 
+let chatOpen=false,tStart=0;const fxSeen=new Set(),fxBy={};
+function chatPop(g){
+  const me=g.me,myTurn=me>=0&&g.done==null&&(g.phase==='bidding'?g.turn===me:myTurnHand(g)!=null);
+  const set=g.phase==='done'?'done':g.phase==='bidding'?'bid':myTurn?'trick':'wait';
+  return `<div class="chatpop"><div class="emo">${[0,1,2,3,4].map(i=>`<button type="button" data-say="${i}">${SAY[i]}</button>`).join('')}</div>
+  <div class="phr">${SAYSET[set].map(i=>`<button type="button" data-say="${i}">${SAY[i]}</button>`).join('')}</div></div>`;
+}
+function fxAnchor(e){
+  if(e.s>=0){const el=app.querySelector(`.seat[data-h="${e.s}"]`);if(el)return el.getBoundingClientRect()}
+  const a=app.querySelector('.aud')||app.querySelector('.info');return a?a.getBoundingClientRect():{left:innerWidth/2,right:innerWidth/2,top:80,bottom:80};
+}
+function showFx(list){
+  for(const e of list||[]){
+    if(fxSeen.has(e.id))continue;fxSeen.add(e.id);
+    const g=V&&V.g;
+    if(e.k==='nudge'&&g&&g.me===e.to){
+      const d=document.createElement('div');d.className='nudged';d.textContent=e.n+' 催你';fxLayer.appendChild(d);setTimeout(()=>d.remove(),2200);
+      ping();try{navigator.vibrate&&navigator.vibrate([90,60,90])}catch{}
+    }
+    const r=fxAnchor(e),key=e.s>=0?'s'+e.s:'n'+e.n,emo=e.k==='say'&&e.w<5;
+    if(fxBy[key])fxBy[key].remove();
+    const d=document.createElement('div');
+    d.className=emo?'fxe':'fxb';
+    d.textContent=e.k==='nudge'?'催一下':(e.s<0&&!emo?e.n+'：':'')+SAY[e.w];
+    d.style.left=(r.left+r.right)/2+'px';d.style.top=r.top+'px';
+    fxLayer.appendChild(d);fxBy[key]=d;
+    setTimeout(()=>{d.remove();if(fxBy[key]===d)delete fxBy[key]},emo?2000:2800);
+  }
+}
+setInterval(()=>{
+  const el=app.querySelector('.tmr');if(!el)return;
+  const ms=Date.now()-tStart;if(ms<15000){el.style.display='none';return}
+  el.style.display='';const s=Math.floor(ms/1000);el.querySelector('.tm').textContent='⏱ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+},1000);
 function render(){
   if(!V)return;
   entry.hidden=true;app.hidden=false;
   const g=V.g,mt=myTurnHand(g);
   if(sel&&!(mt!=null&&legal(g,mt).includes(sel)))sel=null;
   if(!g||g.phase!=='bidding'||g.turn!==g.me)selLv=0;
+  if(!g)chatOpen=false;
+  if(g&&g.wait!=null)tStart=Date.now()-g.wait;
   app.innerHTML=bar()+(g?game(g,mt):lobby());
+  {const el=app.querySelector('.tmr');if(el&&Date.now()-tStart>=15000)el.style.display=''}
+  requestAnimationFrame(()=>showFx(V.fx));
   const turnNow=!!g&&g.me>=0&&((g.phase==='bidding'&&g.turn===g.me)||mt!=null);
   if(turnNow&&!wasTurn)ping();wasTurn=turnNow;
 }
@@ -655,7 +727,12 @@ function game(g,mt){
     const cnt=p!=='b'&&!(isD&&g.dummy)&&g.counts[h]?backs(g.counts[h]):'';
     const tk=inPlay?`<span class="tk">${g.won[h]} 墩</span>`:'';
     const on=g.done==null&&g.turn===h;
-    return `<div class="seat ${p}${on?' turn':''}"><div class="nm"><span>${name}</span></div><div class="meta">${cnt}${tk}${badge.join('')}</div></div>`;
+    let tmr='';
+    if(on&&g.wait!=null){const ctl=g.mode===3&&h===3&&c?c.decl:h,can=me>=0&&ctl!==me&&!g.bots[ctl]&&g.on[ctl];
+      tmr=`<div class="tmr" style="display:none"><span class="tm"></span>${can?'<button type="button" class="nud" data-x="nudge">催</button>':''}</div>`}
+    const box=`<div class="seat ${p}${on?' turn':''}" data-h="${h}"><div class="nm"><span>${name}</span></div><div class="meta">${cnt}${tk}${badge.join('')}</div>${tmr}</div>`;
+    if(p==='b'&&me>=0)return `<div class="bwrap">${box}<button type="button" class="chatb${chatOpen?' on':''}" data-x="chat" aria-label="快捷語">${chatOpen?'✕':'💬'}</button></div>`;
+    return box;
   };
 
   // 狀態列
@@ -713,11 +790,11 @@ function game(g,mt){
 
   // 手牌
   const myH=mt!=null&&mt===me,lg=myH?legal(g,me):[];
-  const hand=me<0?(g.peek>=0?`<div class="hand" style="--n:${g.hand.length}">${g.hand.map(x=>cardH(x)).join('')}</div>`:'')+`<div class="wsel"><span>看誰的牌</span>${g.names.map((n,i)=>`<button type="button" class="btn sm${g.peek===i?' on':''}" data-watch="${i}">${esc(n)}</button>`).join('')}</div>`:`<div class="hand" style="--n:${g.hand.length}">${g.hand.map(x=>cardH(x,{btn:true,ok:myH&&lg.includes(x),dim:myH&&!lg.includes(x),sel:sel===x})).join('')}</div>
+  const hand=me<0?(g.peek>=0?`<div class="hand" style="--n:${g.hand.length}">${g.hand.map(x=>cardH(x)).join('')}</div>`:'')+`<div class="wsel"><button type="button" class="chatb${chatOpen?' on':''}" data-x="chat" aria-label="快捷語">${chatOpen?'✕':'💬'}</button><span>看誰的牌</span>${g.names.map((n,i)=>`<button type="button" class="btn sm${g.peek===i?' on':''}" data-watch="${i}">${esc(n)}</button>`).join('')}</div>`:`<div class="hand" style="--n:${g.hand.length}">${g.hand.map(x=>cardH(x,{btn:true,ok:myH&&lg.includes(x),dim:myH&&!lg.includes(x),sel:sel===x})).join('')}</div>
   <div class="hint${mt!=null?' me':''}">${mt!=null&&sel?'再點一次出牌':''}</div>`;
 
   return `<div class="info"><div>${l1}</div>${l2?`<div class="l2">${l2}</div>`:''}</div>${dm}
-  <section class="table">${c&&inPlay?`<div class="trump${isRed(c.strain)?' red':''}" aria-label="合約 ${c.level}${SN(c.strain)}"><div class="n">${c.level}${SYM[c.strain]?SYM[c.strain]:`<small>${SN(c.strain)}</small>`}</div><div class="l">莊家 ${c.decl===me?'你':{l:'下家',t:'對家',r:'上家'}[pos[c.decl]]||nm(c.decl)}</div></div>`:''}${Object.keys(pos).map(h=>seat(+h)).join('')}<div class="center">${ctr}</div></section>
+  <section class="table">${chatOpen?chatPop(g):''}${c&&inPlay?`<div class="trump${isRed(c.strain)?' red':''}" aria-label="合約 ${c.level}${SN(c.strain)}"><div class="n">${c.level}${SYM[c.strain]?SYM[c.strain]:`<small>${SN(c.strain)}</small>`}</div><div class="l">莊家 ${c.decl===me?'你':{l:'下家',t:'對家',r:'上家'}[pos[c.decl]]||nm(c.decl)}</div></div>`:''}${Object.keys(pos).map(h=>seat(+h)).join('')}<div class="center">${ctr}</div></section>
   ${pn?`<div class="panel">${pn}</div>`:''}${hand}`;
 }
 
@@ -752,6 +829,8 @@ function confirmLobby(){openDlg('<h2>結束這局？</h2><p>回大廳重新選�
 function onX(x){
   switch(x){
     case 'start':act({k:'start'});break;
+    case 'chat':chatOpen=!chatOpen;render();break;
+    case 'nudge':act({k:'nudge'});break;
     case 'stand':act({k:'stand'});break;
     case 'next':act({k:'next'});break;
     case 'invite':showInvite();break;
@@ -767,12 +846,13 @@ app.addEventListener('click',e=>{
   unlockAudio();
   if(e.target.closest('a'))return;
   const b=e.target.closest('button');
-  if(!b){if(sel){sel=null;render()}return}
+  if(!b){if(chatOpen&&!e.target.closest('.chatpop')){chatOpen=false;render();return}if(sel){sel=null;render()}return}
   if(b.dataset.c){const c=b.dataset.c;if(sel===c){sel=null;act({k:'play',c})}else{sel=c;render()}return}
   if(b.dataset.lv){selLv=+b.dataset.lv;render();return}
   if(b.dataset.bid){const v=b.dataset.bid;selLv=0;act({k:'bid',b:v});return}
   if(b.dataset.sit){act({k:'sit',s:+b.dataset.sit});return}
   if(b.dataset.addbot){pickBot(+b.dataset.addbot);return}
+  if(b.dataset.say!=null){chatOpen=false;act({k:'say',w:+b.dataset.say});render();return}
   if(b.dataset.kick){act({k:'kick',s:+b.dataset.kick});return}
   if(b.dataset.watch){act({k:'watch',w:+b.dataset.watch});return}
   if(b.dataset.unbot){act({k:'unbot',s:+b.dataset.unbot});return}
