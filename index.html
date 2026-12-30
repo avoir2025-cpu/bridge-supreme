@@ -83,6 +83,13 @@ h1{font:700 clamp(38px,10vw,52px)/1.05 "Noto Serif TC",serif;margin:8px 0 10px}
 .seat em{font-style:normal;background:var(--gold);color:#1b2a20;border-radius:6px;padding:0 6px;font-weight:700}
 .seat em.off{background:#8a3b30;color:#fff}
 .tk{color:var(--ink);font-weight:700}
+.seat .bh{display:flex;gap:5px;justify-content:center;align-items:center;margin-top:4px;font-size:12px;color:var(--mute)}
+.seat .bh b{background:var(--card);color:var(--cink);border-radius:7px;padding:1px 9px;font-size:17px;font-weight:800;line-height:1.35}
+.seat .bh b .rs{color:var(--red)}
+.seat .bh b.ps{background:rgba(255,255,255,.16);color:var(--ink);font-size:15px}
+.seat .bh b.hi{background:var(--gold)}
+#app.ing .seat .bh{font-size:14px}
+#app.ing .seat .bh b{font-size:21px;padding:1px 11px}
 .bk{display:inline-flex}
 .bk i{width:10px;height:15px;border-radius:2px;background:repeating-linear-gradient(45deg,#7c2d2a 0 3px,#a2433c 3px 6px);border:1px solid rgba(255,255,255,.6);margin-left:-5px}
 .bk i:first-child{margin-left:0}
@@ -756,7 +763,10 @@ function game(g,mt){
     let tmr='';
     if(on&&g.wait!=null){const ctl=g.mode===3&&h===3&&c?c.decl:h,can=me>=0&&ctl!==me&&!g.bots[ctl]&&g.on[ctl];
       tmr=`<div class="tmr" style="display:none"><span class="tm"></span>${can?'<button type="button" class="nud" data-x="nudge">催</button>':''}</div>`}
-    const box=`<div class="seat ${p}${on?' turn':''}" data-h="${h}"><div class="nm"><span>${name}</span></div><div class="meta">${cnt}${tk}${badge.join('')}</div>${tmr}</div>`;
+    let bh='';
+    if(g.phase==='bidding'){const my=g.bids.filter(x=>x.p===h).slice(-3);if(my.length){const last=my.pop(),hi=g.high&&g.high.p===h&&g.high.b===last.b;
+      bh=`<div class="bh">${my.map(x=>`<span>${btH(x.b)}</span>`).join('')}<b class="${last.b==='P'?'ps':hi?'hi':''}">${btH(last.b)}</b></div>`}}
+    const box=`<div class="seat ${p}${on?' turn':''}" data-h="${h}"><div class="nm"><span>${name}</span></div><div class="meta">${cnt}${tk}${badge.join('')}</div>${bh}${tmr}</div>`;
     if(p==='b'&&me>=0)return `<div class="bwrap">${box}<button type="button" class="chatb${chatOpen?' on':''}" data-x="chat" aria-label="快捷語">${chatOpen?'✕':'💬'}</button></div>`;
     return box;
   };
@@ -797,10 +807,9 @@ function game(g,mt){
   // 面板
   let pn='';
   if(g.phase==='bidding'){
-    pn=`<div class="bids">${g.bids.length?g.bids.map(b=>`<span>${esc(nm(b.p))} ${btH(b.b)}</span>`).join(''):''}</div>`;
     if(g.turn===me){
       const hv=g.high?bv(g.high.b):-1;
-      pn+=`<div class="bidpad"><div class="row">${range(7).map(i=>{const L=i+1;return `<button type="button" data-lv="${L}" class="${selLv===L?'on':''}"${(L-1)*6+5<=hv?' disabled':''}>${L}</button>`}).join('')}</div>
+      pn=`<div class="bidpad"><div class="row">${range(7).map(i=>{const L=i+1;return `<button type="button" data-lv="${L}" class="${selLv===L?'on':''}"${(L-1)*6+5<=hv?' disabled':''}>${L}</button>`}).join('')}</div>
       <div class="row">${STR.map(s=>{const b=selLv+s,dis=!selLv||bv(b)<=hv;return `<button type="button" data-bid="${b}" class="${isRed(s)?'rs':''}"${dis?' disabled':''}>${SN(s)}</button>`}).join('')}</div>
       <div class="row"><button type="button" class="pass" data-bid="P">Pass</button></div></div>`;
     }
