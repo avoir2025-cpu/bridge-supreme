@@ -160,6 +160,7 @@ h1{font:700 clamp(38px,10vw,52px)/1.05 "Noto Serif TC",serif;margin:8px 0 10px}
 .res p{margin:2px 0;font-size:14px}
 .sc{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 0}
 .sc span{background:rgba(255,255,255,.08);border-radius:8px;padding:2px 10px;font-size:14px}
+.res .gain{color:var(--gold);font-size:18px}
 .res .r2{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
 .res .btn{min-width:120px}
 
@@ -176,6 +177,13 @@ h1{font:700 clamp(38px,10vw,52px)/1.05 "Noto Serif TC",serif;margin:8px 0 10px}
 .lvpick .btn{padding:14px 8px;display:grid;gap:2px}
 .lseat.n{grid-area:n}.lseat.w{grid-area:w}.lseat.e{grid-area:e}.lseat.s{grid-area:s}
 .lmid{grid-area:m;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#1a7d59,#0e5a41);border:2px solid rgba(233,196,106,.35);display:grid;place-items:center;text-align:center;font-size:13px;padding:10px;line-height:1.4}
+.rulesw{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 10px;max-width:420px}
+.rulesw button{background:var(--glass);border:1px solid var(--line);border-radius:12px;color:var(--ink);padding:8px 6px;display:grid;gap:2px;font:inherit;cursor:pointer}
+.rulesw button b{font-size:16px}
+.rulesw button small{font-size:12px;color:var(--mute)}
+.rulesw button.on{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,196,106,.35)}
+.rulesw button.on b{color:var(--gold)}
+.rulenow{text-align:center;color:var(--mute);font-size:14px;margin:0 0 8px}
 .lact{text-align:center}
 .lact .btn{min-width:220px;font-size:17px}
 .lact p{color:var(--mute);margin:0}
@@ -197,6 +205,27 @@ dialog ul{padding-left:20px;margin:4px 0}
 .scroll{overflow-x:auto}
 dialog table{width:100%;border-collapse:collapse;font-size:14px}
 dialog th,dialog td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:center}
+dialog .board{display:grid;gap:6px}
+.rk{display:grid;grid-template-columns:28px 1fr auto auto auto;align-items:baseline;gap:8px;background:rgba(255,255,255,.06);border:1px solid transparent;border-radius:12px;padding:8px 14px;font-size:17px}
+.rk i{font-style:normal;color:var(--mute);font-weight:700}
+.rk b{font-size:24px;line-height:1}
+.rk small{color:var(--mute);font-size:13px}
+.rk small:nth-of-type(1){margin-right:8px}
+.rk.top i,.rk.top b{color:var(--gold)}
+.rk.me{border-color:var(--gold)}
+.hls{display:grid;gap:8px;max-height:46dvh;overflow-y:auto}
+.hl{background:rgba(0,0,0,.2);border-left:4px solid var(--line);border-radius:10px;padding:8px 12px}
+.hl.w{border-left-color:var(--gold)}
+.hl.l{border-left-color:#8a3b30}
+.hl .h1{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.hl .no{color:var(--mute);font-size:13px}
+.hl .ct{font-size:20px}
+.hl .dc{font-size:14px}
+.hl em{margin-left:auto;font-style:normal;font-weight:700;font-size:14px;border-radius:6px;padding:1px 8px;background:rgba(255,255,255,.1)}
+.hl em.w{background:var(--gold);color:#1b2a20}
+.hl em.l{background:#8a3b30;color:#fff}
+.hl .gain{color:var(--gold)}
+.hl .h2{color:var(--mute);font-size:13px;margin-top:4px;line-height:1.6}
 dialog .dfoot{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
 #fx{position:fixed;inset:0;pointer-events:none;z-index:20;overflow:hidden}
 .fxb{position:fixed;transform:translate(-50%,calc(-100% - 6px));background:#f6f1e3;color:#1b2a20;font-weight:700;font-size:15px;border-radius:12px;padding:5px 11px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.35);animation:fxin .18s ease-out,fxout .3s ease-in 2.5s forwards}
@@ -393,24 +422,33 @@ function settle(G){
     return;
   }
   const c=G.contract,ds=sideTricks(G),tot=G.won.reduce((a,b)=>a+b,0),df=tot-ds;
-  if(ds>=c.need||df>13-c.need||tot===13)finish(G);else G.turn=w;
+  if(tot===13||(G.rule==='quick'&&(ds>=c.need||df>13-c.need)))finish(G);else G.turn=w;
+}
+function handPts(c,ds){
+  const L=c.level,v=c.strain==='H'||c.strain==='S'||c.strain==='N'?30:20;
+  if(ds<c.need)return (c.need-ds)*50;
+  const cp=c.strain==='N'?40+30*(L-1):v*L;
+  return cp+(cp>=100?300:50)+(L===6?500:L===7?1000:0)+(ds-c.need)*v;
 }
 function finish(G){
   const c=G.contract,ds=sideTricks(G),tot=G.won.reduce((a,b)=>a+b,0),df=tot-ds,made=ds>=c.need,n=G.mode;
   const winners=range(n).filter(h=>made===c.side.includes(h));
   winners.forEach(h=>G.score[h]++);
   G.history.push({no:G.handNo,b:c.b,decl:c.decl,ds,need:c.need,made});
-  if(typeof recordHand==='function')recordHand(G,{b:c.b,decl:c.decl,ds,need:c.need,made,winners});
-  Object.assign(G,{result:{made,ds,df,winners},phase:'done',turn:-1,dealer:(G.dealer+1)%n});
+  if(typeof recordHand==='function')recordHand(G,{b:c.b,decl:c.decl,ds,need:c.need,made,winners,pts:G.rule==='quick'?null:handPts(c,ds)});
+  const pts=G.rule==='quick'?null:handPts(c,ds);
+  Object.assign(G,{result:{made,ds,df,winners,pts},phase:'done',turn:-1,dealer:(G.dealer+1)%n});
 }
 
 /* ---------- 房主：房間管理 ---------- */
 const person=t=>H.people.find(p=>p.token===t);
+const BOTN=['阿福','小蓉','老張','阿傑','小魚','阿珠','大頭','阿財','阿蘭','老李','阿伯','小白','阿梅','阿哲','阿雪','王牌阿伯','算牌仔','無王阿姨','阿娟','小葉','老周','阿德','美玲','志明','春嬌','阿海','小安','阿芬'];
 function recordHand(G,r){
-  H.scores=H.scores||{};H.log=H.log||[];
+  H.scores=H.scores||{};H.log=H.log||[];H.pts=H.pts||{};
+  if(r.pts!=null)r.winners.forEach(h=>{const t=G.ps[h];H.pts[t]=(H.pts[t]||0)+r.pts});
   const nm=t=>(person(t)||{}).name||'?';
   r.winners.forEach(h=>{const t=G.ps[h];H.scores[t]=(H.scores[t]||0)+1});
-  H.log.push({b:r.b,decl:nm(G.ps[r.decl]),ds:r.ds,need:r.need,made:r.made,win:r.winners.map(h=>nm(G.ps[h]))});
+  H.log.push({b:r.b,decl:nm(G.ps[r.decl]),ds:r.ds,need:r.need,made:r.made,win:r.winners.map(h=>nm(G.ps[h])),all:G.ps.map(nm),pts:r.pts});
 }
 function handle(t,a){
   const G=H.G,host=t===H.hostToken;
@@ -419,7 +457,7 @@ function handle(t,a){
     case 'stand':if(G)return;H.seats=H.seats.map(x=>x===t?null:x);break;
     case 'bot':{if(!host)return '只有房主可以加電腦';if(G)return '打牌中不能換位';const s=a.s|0,lv=a.lv==='pro'?'pro':'std';if(s<0||s>3)return;if(H.seats[s])return '有人了';
       let b=H.people.find(p=>p.bot===lv&&!H.seats.includes(p.token));
-      if(!b){const k=H.people.filter(p=>p.bot===lv).length+1;b={token:'BOT'+rid(10),name:(lv==='pro'?'職業電腦':'標準電腦')+k,bot:lv,online:true};H.people.push(b)}
+      if(!b){const used=H.people.map(p=>p.name),pool=BOTN.filter(n=>!used.includes(n));b={token:'BOT'+rid(10),name:pool.length?pool[Math.random()*pool.length|0]:'電腦'+(H.people.length+1),bot:lv,online:true};H.people.push(b)}
       H.seats[s]=b.token;break}
     case 'kick':{if(!host)return;if(G)return '打牌中不能換位';const s=a.s|0,p=person(H.seats[s]);if(!p||p.bot||p.online)return;H.seats[s]=null;break}
     case 'watch':{if(!G)return;if(G.ps.includes(t))return '你在打牌';const w=a.w|0;H.watch=H.watch||{};H.watch[t]=(H.watch[t]===w||w<0||w>=G.mode)?-1:w;break}
@@ -429,7 +467,8 @@ function handle(t,a){
       const now=Date.now();if(now-turnAt<14000)return '再等一下';if(now-(nudgeAt[t]||0)<15000)return '剛催過了';nudgeAt[t]=now;
       pushFx({k:'nudge',s:gi,to,n:(person(t)||{}).name||''});break}
     case 'unbot':{if(!host)return;if(G)return '打牌中不能換位';const s=a.s|0,p=person(H.seats[s]);if(!p||!p.bot)return;H.seats[s]=null;break}
-    case 'start':{if(!host)return '只有房主可以開始';if(G)return;const ps=H.seats.filter(Boolean);if(ps.length<2)return '至少 2 人';H.G=newGame(ps);H.watch={};break}
+    case 'start':{if(!host)return '只有房主可以開始';if(G)return;const ps=H.seats.filter(Boolean);if(ps.length<2)return '至少 2 人';H.G=newGame(ps);H.G.rule=H.rule||'intl';H.watch={};break}
+    case 'rule':{if(!host||G)return;H.rule=a.r==='quick'?'quick':'intl';break}
     case 'lobby':if(!G)return;if(!host&&!(G.phase==='done'&&G.ps.includes(t)))return '打完這副才能回大廳';H.G=null;break;
     case 'bid':case 'play':case 'next':{
       if(!G)return;const gi=G.ps.indexOf(t);if(gi<0)return '你是觀眾';
@@ -444,7 +483,7 @@ function handle(t,a){
 }
 function viewFor(t){
   const wOf=x=>{const G=H.G,w=(H.watch||{})[x];return G&&!G.ps.includes(x)&&w>=0&&w<G.mode?w:-1};
-  const people=H.people.map(p=>{const w=wOf(p.token);return {name:p.name,online:p.online,seat:H.seats.indexOf(p.token),inGame:!!(H.G&&H.G.ps.includes(p.token)),pts:(H.scores||{})[p.token]||0,host:p.token===H.hostToken,me:p.token===t,bot:p.bot||'',watch:w>=0?((person(H.G.ps[w])||{}).name||''):''}});
+  const people=H.people.map(p=>{const w=wOf(p.token);return {name:p.name,online:p.online,seat:H.seats.indexOf(p.token),inGame:!!(H.G&&H.G.ps.includes(p.token)),pts:(H.scores||{})[p.token]||0,pt:(H.pts||{})[p.token]||0,host:p.token===H.hostToken,me:p.token===t,bot:p.bot||'',watch:w>=0?((person(H.G.ps[w])||{}).name||''):''}});
   const G=H.G;let g=null;
   if(G){
     const gi=G.ps.indexOf(t),open=G.mode===3&&G.contract&&(G.phase==='play'||G.phase==='done');
@@ -454,10 +493,10 @@ function viewFor(t){
       names:pp.map(p=>p.name||'?'),on:pp.map(p=>!!p.online),
       hand:gi>=0?sortH(G.hands[gi]):pk>=0?sortH(G.hands[pk]):[],counts:G.hands.map(h=>h.length),dummy:open?sortH(G.hands[3]):null,
       faceUp:G.faceUp,pile:G.pile?G.pile.length:0,bids:G.bids,high:G.high,turn:G.turn,contract:G.contract,
-      trick:G.trick,done:G.trickDone,won:G.won,pts:G.ps.map(x=>(H.scores||{})[x]||0),msg:G.msg,
+      trick:G.trick,done:G.trickDone,won:G.won,pts:G.ps.map(x=>(H.pts||{})[x]||0),msg:G.msg,
       order:G.order,result:G.result,bots:pp.map(p=>!!p.bot),wait:acting(G)?Date.now()-turnAt:null};
   }
-  return {code:H.code,people,isHost:t===H.hostToken,g,log:H.log||[],fx:FX.filter(x=>Date.now()-x.at<3500)};
+  return {code:H.code,people,isHost:t===H.hostToken,rule:H.rule||'intl',g,log:H.log||[],fx:FX.filter(x=>Date.now()-x.at<3500)};
 }
 function broadcast(){
   if(!ownerOK())return yieldHost();
@@ -733,14 +772,16 @@ function lobby(){
   const seatBox=([cls,lab,i])=>{
     const p=V.people.find(x=>x.seat===i);
     const btn=!p?`<div class="sb"><button type="button" class="btn sm" data-sit="${i}">坐下</button>${V.isHost?`<button type="button" class="btn sm" data-addbot="${i}">電腦</button>`:''}</div>`:p.me?'<button type="button" class="btn sm" data-x="stand">離座</button>':p.bot&&V.isHost?`<button type="button" class="btn sm" data-unbot="${i}">移除</button>`:!p.online&&V.isHost?`<button type="button" class="btn sm" data-kick="${i}">移出</button>`:'';
-    return `<div class="lseat ${cls}${p&&p.me?' mine':''}"><small>${lab}</small><b>${p?esc(p.name):'空位'}</b>${p&&p.host?'<em>房主</em>':''}${p&&!p.online?'<em>離線</em>':''}${btn}</div>`;
+    return `<div class="lseat ${cls}${p&&p.me?' mine':''}"><small>${lab}</small><b>${p?esc(p.name):'空位'}</b>${p&&p.host?'<em>房主</em>':''}${p&&p.bot?`<em>${p.bot==='pro'?'職業電腦':'電腦'}</em>`:''}${p&&!p.online?'<em>離線</em>':''}${btn}</div>`;
   };
   const n=V.people.filter(p=>p.seat>=0).length;
   const mode=n===4?'4 人橋牌<br>南北、東西<br>各一隊':n===3?'3 人橋牌<br>加一家夢家':n===2?'蜜月橋牌':'等人入座';
   const watchers=V.people.filter(p=>p.seat<0&&!p.bot&&p.online);
   const start=V.isHost?`<button type="button" class="btn pri" data-x="start"${n<2?' disabled':''}>${n>=2?'開始':'至少 2 人'}</button>`:'<p>等房主開始</p>';
+  const RL={intl:['國際版','13 墩打完，算積分'],quick:['快速版','勝負一定就結束，只算勝場']};
+  const rule=V.isHost?`<div class="rulesw">${Object.keys(RL).map(k=>`<button type="button" class="${V.rule===k?'on':''}" data-rule="${k}"><b>${RL[k][0]}</b><small>${RL[k][1]}</small></button>`).join('')}</div>`:`<p class="rulenow">${RL[V.rule][0]}・${RL[V.rule][1]}</p>`;
   return `<section class="lobby"><div class="cross">${L.map(seatBox).join('')}<div class="lmid">${mode}</div></div>
-  <div class="lact">${start}</div>${watchers.length?`<p class="watch">觀眾：${watchers.map(p=>esc(p.name)).join('、')}</p>`:''}${inviteBox()}</section>`;
+  ${rule}<div class="lact">${start}</div>${watchers.length?`<p class="watch">觀眾：${watchers.map(p=>esc(p.name)).join('、')}</p>`:''}${inviteBox()}</section>`;
 }
 function game(g,mt){
   const me=g.me,view=me>=0?me:g.peek>=0?g.peek:0,inPlay=g.phase==='play'||g.phase==='done';
@@ -817,8 +858,8 @@ function game(g,mt){
     const r=g.result;
     const iw=me>=0?r.winners.includes(me):null,head=iw==null?(r.made?'莊家方勝利':'防守方勝利'):iw?'勝利':'輸了';
     pn=`<div class="res ${iw===false?'no':'ok'}"><h3>${head}</h3>
-    <p>${btH(c.b)} · 莊家 ${nm(c.decl)} · 吃 ${r.ds} 墩，要 ${c.need} 墩</p>
-    <p>贏：${r.winners.map(h=>nm(h)).join('、')}</p>
+    <p>${btH(c.b)} · 莊家 ${nm(c.decl)} · 拿 ${r.ds} 墩，${r.made?(r.ds>c.need?`做成，多 ${r.ds-c.need} 墩`:'做成'):`差 ${c.need-r.ds} 墩`}</p>
+    <p>${r.pts!=null?`${r.winners.map(h=>nm(h)).join('、')} ${r.winners.length>1?'各 ':''}<b class="gain">+${r.pts}</b>`:`贏：${r.winners.map(h=>nm(h)).join('、')}`}</p>
     <div class="sc">${g.names.map((n,i)=>`<span>${esc(n)} <b>${g.pts[i]}</b></span>`).join('')}</div>
     ${me>=0?'<div class="r2"><button type="button" class="btn pri" data-x="next">下一副</button><button type="button" class="btn" data-x="lobby">回大廳</button></div>':''}</div>`;
   }
@@ -845,16 +886,30 @@ function showRules(){
   <li>莊家方要吃 6＋叫的數字，例如 3♥ 要吃 9 墩。</li>
   <li>莊家下家先出。有同花色要跟，沒有才能墊或王。</li>
   <li>無王、小沒有王牌。小是牌點反過來：2 最大，A 最小。</li>
-  <li>勝負一定就結束，贏的人各記 1 分。</li></ul>
+  <li>國際版：13 墩打完，照下面算積分。</li>
+  <li>快速版：勝負一定就結束，只算勝場。</li>
+  <li>贏的人各記一勝。</li></ul>
+  <h3>國際版計分</h3><ul>
+  <li>做成：每線 小♣♦ 20、♥♠ 30、無王第一線 40 之後 30。</li>
+  <li>合約滿 100 分加 300，不滿加 50；6 線加 500，7 線加 1000。</li>
+  <li>多拿的墩照每線分數加。</li>
+  <li>沒做成：差 1 墩，防守方得 50。</li>
+  <li>例：4♥ 做成 420、3 無王做成 400、1♠ 做成 80。</li></ul>
   <h3>4 人</h3><ul><li>對家一隊，不攤夢家。</li></ul>
   <h3>3 人</h3><ul><li>多發一家當夢家，叫牌時蓋著。</li><li>莊家和夢家一隊，夢家攤開由莊家出，另外兩人一隊。</li></ul>
   <h3>蜜月橋牌</h3><ul><li>每人 13 張，剩下 26 張疊成牌堆，翻開最上面一張。</li><li>兩人各出一張比大，要跟花色、沒有王牌。贏的拿明牌，輸的摸一張暗牌，出過的牌不要。</li><li>換完 13 輪再叫牌，打 13 墩。</li></ul>`);
 }
 function showScore(){
-  const ppl=V.people.filter(p=>p.pts||p.seat>=0||p.inGame).sort((x,y)=>y.pts-x.pts);
-  const rows=V.log.map((r,i)=>[i,r]).reverse().map(([i,r])=>`<tr><td>${i+1}</td><td>${btH(r.b)}</td><td>${esc(r.decl)}</td><td>${r.ds}/${r.need}</td><td>${r.made?'莊家方':'防守方'}</td><td>${r.win.map(esc).join('、')}</td></tr>`).join('');
-  openDlg(`<h2>戰績</h2><div class="sc">${ppl.map(p=>`<span>${esc(p.name)} <b>${p.pts}</b></span>`).join('')}</div>
-  ${rows?`<div class="scroll"><table><thead><tr><th>副</th><th>合約</th><th>莊家</th><th>墩數</th><th>誰贏</th><th>贏的人</th></tr></thead><tbody>${rows}</tbody></table></div>`:'<p>還沒有紀錄</p>'}`);
+  const ppl=V.people.filter(p=>p.pts||p.pt||p.seat>=0||p.inGame).sort((x,y)=>y.pt-x.pt||y.pts-x.pts);
+  const meN=(V.people.find(p=>p.me)||{}).name;
+  let rk=0,last=null;
+  const board=ppl.map((p,i)=>{if(p.pt!==last){rk=i+1;last=p.pt}return `<div class="rk${p.me?' me':''}${rk===1&&p.pt?' top':''}"><i>${rk}</i><span>${esc(p.name)}${p.me?'（你）':''}</span><small>${p.pts} 勝</small><b>${p.pt}</b><small>分</small></div>`}).join('');
+  const rows=V.log.map((r,i)=>[i,r]).reverse().map(([i,r])=>{
+    const inIt=meN&&r.all&&r.all.includes(meN),won=r.win.includes(meN);
+    const tag=inIt?(won?'<em class="w">勝利</em>':'<em class="l">輸了</em>'):`<em>${r.made?'莊家方贏':'防守方贏'}</em>`;
+    return `<div class="hl${inIt?(won?' w':' l'):''}"><div class="h1"><span class="no">第 ${i+1} 副</span><b class="ct">${btH(r.b)}</b><span class="dc">莊家 ${esc(r.decl)}</span>${tag}</div><div class="h2">莊家拿 ${r.ds} 墩，${r.made?(r.ds>r.need?`做成，多 ${r.ds-r.need} 墩`:'做成'):`差 ${r.need-r.ds} 墩`}<br>${r.pts!=null?'':'贏：'}${r.win.map(esc).join('、')}${r.pts!=null?` ${r.win.length>1?'各 ':''}<b class="gain">+${r.pts}</b>`:''}</div></div>`}).join('');
+  openDlg(`<h2>戰績</h2><div class="board">${board}</div>
+  ${rows?`<h3>紀錄</h3><div class="hls">${rows}</div>`:'<p>還沒有紀錄</p>'}`);
 }
 function pickBot(s){openDlg(`<h2>加電腦</h2><div class="lvpick"><button type="button" class="btn" data-lv-bot="std" data-seat="${s}">標準</button><button type="button" class="btn pri" data-lv-bot="pro" data-seat="${s}">職業</button></div>`)}
 function showInvite(){openDlg('<h2>邀請</h2>'+inviteBox())}
@@ -887,6 +942,7 @@ app.addEventListener('click',e=>{
   if(b.dataset.bid){const v=b.dataset.bid;selLv=0;act({k:'bid',b:v});return}
   if(b.dataset.sit){act({k:'sit',s:+b.dataset.sit});return}
   if(b.dataset.addbot){pickBot(+b.dataset.addbot);return}
+  if(b.dataset.rule){act({k:'rule',r:b.dataset.rule});return}
   if(b.dataset.say!=null){chatOpen=false;act({k:'say',w:+b.dataset.say});render();return}
   if(b.dataset.kick){act({k:'kick',s:+b.dataset.kick});return}
   if(b.dataset.watch){act({k:'watch',w:+b.dataset.watch});return}

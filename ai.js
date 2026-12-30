@@ -221,7 +221,7 @@ function playState(info){
   const tr=(info.trick||[]).map(t=>{const i=cid(t.c);return {p:pos(t.h),s:suitOf(i),b:er(i)}});
   const leader=tr.length?tr[0].p:me;
   const ds=c.side.reduce((a,h)=>a+(info.won[h]||0),0),tot=info.won.reduce((a,b)=>a+b,0);
-  const target=mySide===0?c.need-ds:(14-c.need)-(tot-ds);
+  const target=Math.max(1,mySide===0?c.need-ds:(14-c.need)-(tot-ds));
   const hand=known[me];
   return {c,trump,er,order,n,sd,declPos,me,known,pool,unk,cnt,voids,likes,tr,leader,target,hand,gone};
 }
